@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time Clock System — UI Prototype by Michael Chen</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f0; color: #1a1a18; min-height: 100vh; }
+
+header { background: #fff; border-bottom: 0.5px solid #ddd; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+header h1 { font-size: 16px; font-weight: 500; }
+header span { font-size: 12px; color: #888; background: #eef4ff; color: #185fa5; padding: 4px 10px; border-radius: 99px; }
+
+.container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab { padding: 8px 18px; font-size: 13px; border: 0.5px solid #ccc; border-radius: 8px; background: #fff; color: #666; cursor: pointer; transition: all .15s; }
+.tab:hover { background: #f0f0ec; }
+.tab.active { background: #e6f1fb; color: #185fa5; border-color: #b5d4f4; font-weight: 500; }
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+.card { background: #fff; border-radius: 12px; border: 0.5px solid #e0e0da; padding: 20px; }
+
+/* Clock in screen */
+.clockin-wrap { max-width: 360px; margin: 0 auto; }
+.time-header { text-align: center; margin-bottom: 20px; }
+.time-header .date { font-size: 13px; color: #888; margin-bottom: 4px; }
+.time-header .title { font-size: 22px; font-weight: 500; }
+.pin-display { background: #f5f5f0; border-radius: 8px; padding: 14px; text-align: center; font-size: 30px; font-weight: 500; letter-spacing: 10px; margin-bottom: 16px; min-height: 58px; color: #1a1a18; }
+.pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.pin-btn { height: 52px; font-size: 20px; font-weight: 500; border: 0.5px solid #ddd; border-radius: 8px; background: #f5f5f0; color: #1a1a18; cursor: pointer; transition: background .1s; }
+.pin-btn:hover { background: #e8e8e4; }
+.pin-btn:active { background: #ddd; transform: scale(0.97); }
+.pin-btn.clr { font-size: 13px; color: #888; }
+.pin-btn.ok { background: #eaf3de; color: #27500a; border-color: #c0dd97; font-size: 14px; }
+.pin-btn.ok:hover { background: #d5ebbe; }
+.result-msg { text-align: center; font-size: 13px; min-height: 22px; }
+.success { color: #27500a; }
+.error { color: #a32d2d; }
+
+/* Dashboard */
+.dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+.dash-title { font-size: 15px; font-weight: 500; }
+.dash-sub { font-size: 12px; color: #888; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 20px; }
+.stat { background: #f5f5f0; border-radius: 8px; padding: 14px; }
+.stat-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+.stat-value { font-size: 24px; font-weight: 500; }
+.stat-value.green { color: #3b6d11; }
+.stat-value.red { color: #a32d2d; }
+.stat-value.amber { color: #854f0b; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 8px 12px; color: #888; font-weight: 500; border-bottom: 0.5px solid #e0e0da; }
+td { padding: 11px 12px; border-bottom: 0.5px solid #e0e0da; }
+tr:last-child td { border-bottom: none; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+.badge.in { background: #eaf3de; color: #27500a; }
+.badge.out { background: #f5f5f0; color: #888; }
+.badge.ot { background: #faeeda; color: #633806; }
+
+/* Report */
+.report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+.report-title { font-size: 15px; font-weight: 500; }
+.report-controls { display: flex; gap: 8px; align-items: center; }
+select { font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 0.5px solid #ccc; background: #f5f5f0; color: #1a1a18; }
+.export-btn { font-size: 13px; padding: 6px 14px; border-radius: 8px; border: 0.5px solid #b5d4f4; background: #e6f1fb; color: #0c447c; cursor: pointer; font-weight: 500; }
+.export-btn:hover { background: #cfe5f7; }
+.total-row td { font-weight: 500; background: #f5f5f0; }
+
+/* Admin panel teaser */
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.admin-card { background: #fff; border: 0.5px solid #e0e0da; border-radius: 10px; padding: 16px; cursor: pointer; transition: border-color .15s; }
+.admin-card:hover { border-color: #b5d4f4; }
+.admin-card-icon { width: 36px; height: 36px; border-radius: 8px; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.admin-card-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.admin-card-desc { font-size: 12px; color: #888; }
+
+footer { text-align: center; padding: 24px; font-size: 12px; color: #aaa; margin-top: 24px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Time Clock System</h1>
+  <span>UI Prototype — Michael Chen (michaelchen_dev)</span>
+</header>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab active" onclick="show('clockin', this)">Clock in / out</button>
+    <button class="tab" onclick="show('dashboard', this)">Manager dashboard</button>
+    <button class="tab" onclick="show('report', this)">Payroll report</button>
+    <button class="tab" onclick="show('admin', this)">Admin panel</button>
+  </div>
+
+  <!-- Clock in screen -->
+  <div id="clockin" class="screen active">
+    <div class="card clockin-wrap">
+      <div class="time-header">
+        <div class="date" id="live-date"></div>
+        <div class="title">Employee Time Clock</div>
+      </div>
+      <div class="pin-display" id="pin-display">_ _ _ _</div>
+      <div class="pin-grid">
+        <button class="pin-btn" onclick="addPin('1')">1</button>
+        <button class="pin-btn" onclick="addPin('2')">2</button>
+        <button class="pin-btn" onclick="addPin('3')">3</button>
+        <button class="pin-btn" onclick="addPin('4')">4</button>
+        <button class="pin-btn" onclick="addPin('5')">5</button>
+        <button class="pin-btn" onclick="addPin('6')">6</button>
+        <button class="pin-btn" onclick="addPin('7')">7</button>
+        <button class="pin-btn" onclick="addPin('8')">8</button>
+        <button class="pin-btn" onclick="addPin('9')">9</button>
+        <button class="pin-btn clr" onclick="clearPin()">CLEAR</button>
+        <button class="pin-btn" onclick="addPin('0')">0</button>
+        <button class="pin-btn ok" onclick="submitPin()">OK</button>
+      </div>
+      <div class="result-msg" id="result-msg"></div>
+      <div style="margin-top:16px; padding-top:16px; border-top: 0.5px solid #e0e0da; font-size:12px; color:#aaa; text-align:center;">
+        Demo PINs: 1234 · 5678 · 9999 · 1111
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" class="screen">
+    <div class="card">
+      <div class="dash-header">
+        <div>
+          <div class="dash-title">Today's attendance</div>
+          <div class="dash-sub" id="dash-date"></div>
+        </div>
+        <select onchange="">
+          <option>Morning shift (08:00–16:00)</option>
+          <option>Afternoon shift (16:00–24:00)</option>
+          <option>Night shift (00:00–08:00)</option>
+        </select>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Present</div><div class="stat-value green">8</div></div>
+        <div class="stat"><div class="stat-label">Absent</div><div class="stat-value red">2</div></div>
+        <div class="stat"><div class="stat-label">OT hours today</div><div class="stat-value amber">4.5h</div></div>
+      </div>
+      <table>
+        <thead><tr><th>Employee</th><th>Department</th><th>Clock in</th><th>Clock out</th><th>Hours</th><th>Status</th></tr></thead>
+        <tbody id="dash-table">
+          <tr><td>John Smith</td><td>Operations</td><td>08:02</td><td>—</td><td>ongoing</td><td><span class="badge in">Clocked in</span></td></tr>
+          <tr><td>Maria Lopez</td><td>Admin</td><td>07:58</td><td>12:10</td><td>4.2h</td><td><span class="badge out">Clocked out</span></td></tr>
+          <tr><td>David Chen</td><td>Operations</td><td>08:00</td><td>—</td><td>ongoing +OT</td><td><span class="badge ot">Overtime</span></td></tr>
+          <tr><td>Sara Kim</td><td>Sales</td><td>08:05</td><td>—</td><td>ongoing</td><td><span class="badge in">Clocked in</span></td></tr>
+          <tr><td>Tom Brown</td><td>Admin</td><td>—</td><td>—</td><td>—</td><td><span class="badge out">Absent</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Report -->
+  <div id="report" class="screen">
+    <div class="card">
+      <div class="report-header">
+        <div class="report-title">Weekly payroll report</div>
+        <div class="report-controls">
+          <select><option>Apr 14 – Apr 19, 2026</option><option>Apr 7 – Apr 13, 2026</option><option>Mar 31 – Apr 6, 2026</option></select>
+          <button class="export-btn" onclick="alert('In real app: exports to Excel/PDF')">Export Excel</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Employee</th><th>Regular hrs</th><th>OT hrs</th><th>DPTO/E</th><th>Reg pay</th><th>OT pay</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr><td>John Smith</td><td>40h</td><td>3.5h</td><td>0h</td><td>$800</td><td>$105</td><td>$905</td></tr>
+          <tr><td>Maria Lopez</td><td>38h</td><td>0h</td><td>2h</td><td>$760</td><td>—</td><td>$760</td></tr>
+          <tr><td>David Chen</td><td>40h</td><td>6h</td><td>0h</td><td>$800</td><td>$180</td><td>$980</td></tr>
+          <tr><td>Sara Kim</td><td>36h</td><td>0h</td><td>4h</td><td>$720</td><td>—</td><td>$720</td></tr>
+          <tr><td>Tom Brown</td><td>32h</td><td>0h</td><td>8h</td><td>$640</td><td>—</td><td>$640</td></tr>
+          <tr class="total-row"><td>Total</td><td>186h</td><td>9.5h</td><td>14h</td><td>$3,720</td><td>$285</td><td>$4,005</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Admin -->
+  <div id="admin" class="screen">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="dash-title" style="margin-bottom:4px;">Admin panel</div>
+      <div style="font-size:13px;color:#888;">Manage employees, roles, shifts and system settings</div>
+    </div>
+    <div class="admin-grid">
+      <div class="admin-card" onclick="alert('Employee management: add, edit, assign PIN codes and roles')">
+        <div class="admin-card-icon" style="background:#e6f1fb;">👤</div>
+        <div class="admin-card-title">Employees</div>
+        <div class="admin-card-desc">Add, edit, assign roles and PIN codes</div>
+      </div>
+      <div class="admin-card" onclick="alert('Role management: Basic, Manager, Admin, custom permissions')">
+        <div class="admin-card-icon" style="background:#eaf3de;">🔐</div>
+        <div class="admin-card-title">Roles & permissions</div>
+        <div class="admin-card-desc">Define access levels per role</div>
+      </div>
+      <div class="admin-card" onclick="alert('Shift templates: create morning, afternoon, night shifts')">
+        <div class="admin-card-icon" style="background:#faeeda;">🕐</div>
+        <div class="admin-card-title">Shift templates</div>
+        <div class="admin-card-desc">Create and assign shift schedules</div>
+      </div>
+      <div class="admin-card" onclick="alert('OT rules: set multipliers for OT, DPTO, holiday pay')">
+        <div class="admin-card-icon" style="background:#fcebeb;">⚙️</div>
+        <div class="admin-card-title">OT rules</div>
+        <div class="admin-card-desc">Configure OT / DPTO / E multipliers</div>
+      </div>
+      <div class="admin-card" onclick="alert('Departments: create departments and assign managers')">
+        <div class="admin-card-icon" style="background:#eeedfe;">🏢</div>
+        <div class="admin-card-title">Departments</div>
+        <div class="admin-card-desc">Organize employees by department</div>
+      </div>
+      <div class="admin-card" onclick="alert('Reports: generate daily, weekly, monthly payroll reports')">
+        <div class="admin-card-icon" style="background:#e1f5ee;">📊</div>
+        <div class="admin-card-title">Reports</div>
+        <div class="admin-card-desc">Export daily / weekly / payroll data</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>UI Prototype — Time Clock System · Designed by Michael Chen (Fiverr: michaelchen_dev)</footer>
+
+<script>
+const employees = {
+  '1234': {name:'John Smith', dept:'Operations', status:'in'},
+  '5678': {name:'Maria Lopez', dept:'Admin', status:'out'},
+  '9999': {name:'David Chen', dept:'Operations', status:'in'},
+  '1111': {name:'Sara Kim', dept:'Sales', status:'in'}
+};
+let pin = '';
+
+function show(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function addPin(d) {
+  if (pin.length >= 4) return;
+  pin += d;
+  updateDisplay();
+}
+function clearPin() {
+  pin = '';
+  updateDisplay();
+  document.getElementById('result-msg').textContent = '';
+}
+function updateDisplay() {
+  const filled = pin.split('').map(() => '●');
+  const empty = Array(4 - pin.length).fill('_');
+  document.getElementById('pin-display').textContent = [...filled, ...empty].join(' ');
+}
+function submitPin() {
+  const msg = document.getElementById('result-msg');
+  if (pin.length < 4) {
+    msg.textContent = 'Please enter a 4-digit PIN';
+    msg.className = 'result-msg error';
+    return;
+  }
+  const emp = employees[pin];
+  if (!emp) {
+    msg.textContent = 'Employee not found. Please try again.';
+    msg.className = 'result-msg error';
+    pin = ''; updateDisplay(); return;
+  }
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  if (emp.status === 'out') {
+    msg.innerHTML = '✓ Welcome, ' + emp.name + '! Clocked IN at ' + time;
+    msg.className = 'result-msg success';
+    emp.status = 'in';
+  } else {
+    msg.innerHTML = '✓ Goodbye, ' + emp.name + '! Clocked OUT at ' + time;
+    msg.className = 'result-msg';
+    msg.style.color = '#888';
+    emp.status = 'out';
+  }
+  pin = ''; updateDisplay();
+}
+
+function updateTime() {
+  const now = new Date();
+  const opts = {weekday:'long', year:'numeric', month:'long', day:'numeric'};
+  const timeStr = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  const dateStr = now.toLocaleDateString('en-US', opts);
+  const el = document.getElementById('live-date');
+  if (el) el.textContent = dateStr + ' · ' + timeStr;
+  const dd = document.getElementById('dash-date');
+  if (dd) dd.textContent = dateStr + ' · Morning shift';
+}
+updateTime();
+setInterval(updateTime, 1000);
+</script>
+</body>
+</html>
